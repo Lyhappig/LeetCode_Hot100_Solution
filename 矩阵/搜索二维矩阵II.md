@@ -12,14 +12,14 @@
 - `m == matrix.length`
 - `n == matrix[i].length`
 - `1 <= n, m <= 300`
-- $-10^9 \leq $ `matrix[i][j]` $\leq 10^9$
+- $-10^9 \leq$ `matrix[i][j]` $\leq 10^9$
 - 每行的所有元素从左到右升序排列
 - 每列的所有元素从上到下升序排列
-- $-10^9 \leq $ `target` $\leq 10^9$
+- $-10^9 \leq$ `target` $\leq 10^9$
 
 图示：
 
-![img](https://assets.leetcode-cn.com/aliyun-lc-upload/uploads/2020/11/25/searchgrid2.jpg)
+<img src="assets/LC240-searchgrid2.jpg" alt="img" style="zoom:67%;" />
 
 ### 思路一（二分查找）
 
@@ -33,7 +33,7 @@
 
 #### 代码
 
-```C++
+```c++
 class Solution {
 public:
     bool searchMatrix(vector<vector<int>>& matrix, int target) {
@@ -52,21 +52,44 @@ public:
 };
 ```
 
-### 思路二（二分优化）
+### 思路二（分治）
 
-可以观察到矩阵左上角为最小值，右下角为最大值。考虑对一个子矩阵寻找目标值，若目标值**小于子矩阵最小值**或**大于子矩阵最大值**。
+可以观察到矩阵左上角为最小值，右下角为最大值。考虑对一个子矩阵寻找目标值，若目标值**大于等于子矩阵最小值**且**小于等于子矩阵最大值**，则需要在该矩阵中搜索。
 
-将矩阵划分为**四等份子矩阵**，采用同样的方式递归划分子矩阵，判断 `target` 是否在每块中。这样期望在 $O(\log n + \log m)$ 的时间复杂度下找到目标值。
+将矩阵划分为**四等份子矩阵**，采用同样的方式递归划分子矩阵，判断 target 是否在每个子矩阵中。
+
+**时间复杂度证明**
+
+对每一行定义**阶梯函数**，约定不存在时 $c_i = -1$：
+$$
+c_i = \max\{j \mid \text{mat}[i][j] \le \text{target}\}
+$$
+由列的升序性，序列 $c$ 单调不增：
+$$
+c_0 \ge c_1 \ge \cdots \ge c_{n-1}
+$$
+阶梯线 $c$ 就是 "$\leq \text{target}$ 的区域 " 和 "$> \text{target}$ 的区域 " 之间的分界线，长度不超过 $n+m$。
+
+**引理**：子矩阵 $S = [x_1,x_2]\times[y_1,y_2]$ 未被剪枝，当且仅当 $y_1 \le c_{x_1} \mathbin{\texttt{\&\&}} y_2 > c_{x_2}$
+
+**证明**：剪枝条件是 $\text{mat}[x_1][y_1]\le\text{target}$ 且 $\text{mat}[x_2][y_2]\ge\text{target}$。
+
+- 前者：由于第 $x_1$ 行升序、$c_{x_1}$ 是最后一个 $\leq \text{target}$ 的下标，$\text{mat}[x_1][y_1]\le\text{target} \iff y_1 \le c_{x_1}$
+- 后者：同理 $\text{mat}[x_2][y_2]\le\text{target} \iff y_2 \le c_{x_2}$，取反得 $\text{mat}[x_2][y_2] > \text{target} \iff y_2 > c_{x_2}$
+
+直观地说：**一个子矩阵需要递归搜索，当且仅当阶梯线在它的行区间上 "穿过" 了它的列区间**。即最坏情况是阶梯线斜穿矩阵，如下图所示：
+
+<img src="assets/LC240-dc-levels.png" alt="img" style="zoom: 33%;" />
 
 #### 时空复杂度
 
-最优时间复杂度 $O(\log n + \log m)$，最坏时间复杂度 $O(n + m)$
+时间复杂度 $O(n + m)$
 
-空间复杂度 $O(n \times m)$​
+空间复杂度 $O(\log n + \log m)$​
 
 #### 代码
 
-```C++
+```c++
 class Solution {
 public:
     bool searchMatrix(vector<vector<int>>& matrix, int target) {
@@ -89,21 +112,32 @@ public:
 
 ### 思路三（思维）
 
-将矩阵逆时针旋转 45° ，并将其转化为图形式，其类似于**二叉搜索树**，即对于每个元素，其左分支元素更小、右分支元素更大。因此，通过从 “根节点” 开始搜索，遇到比 target 大的元素就向左，反之向右，即可找到目标值 target 。
+有序数组里二分，每次比较把候选区间**砍掉一半**，所以时间复杂度为 $O(\log)$。同样的方法二维矩阵做不到，因为矩阵的单调性只提供 "行内" 和 "列内" 两种信息，**能剔除的解空间最多是 "一整行" 或 "一整列"**—— 不可能剔除 "矩阵一半的行" 或 "矩阵一半的列"。
 
-<img src="https://pic.leetcode-cn.com/6584ea93812d27112043d203ea90e4b0950117d45e0452d0c630fcb247fbc4af-Picture1.png" alt="Picture1.png" style="zoom:50%;" />
+考虑在 $(i,j)$ 和目标值比较​，由行、列都升序：
 
-在从右上角逐步移动指针的过程中，逐个比较的最坏时间复杂度为 $O(n + m)$，但指针在向左或者向右移动过程中，可以采用倍增优化，得到期望 $O(\log n + \log m)$ 的时间复杂度。
+- 若 $\text{mat}[i][j] < \text{target}$，则它**左边**和**上边**的所有元素都 $< \text{target}$；
+- 若 $\text{mat}[i][j] > \text{target}$，则它**右边**和**下边**的所有元素都 $> \text{target}$。
+
+从矩阵左下角或右上角的位置出发，一次比较可以排除一整行/一整列，排除后的矩阵同样满足原有矩阵的行/列单调性，同时没有漏掉任何可能的解。
+
+从另一个视角来看，将矩阵逆时针旋转 45° ，并将其转化为图形式，其类似于**二叉搜索树**，即对于每个元素，其左分支元素更小、右分支元素更大。因此，通过从 “根节点” 开始搜索，遇到比 `target` 大的元素就向左，反之向右，即可找到目标值。
+
+<img src="assets/LC240-Picture1.png" alt="Picture1.png" style="zoom:50%;" />
+
+在从右上角逐步移动指针的过程中，逐个比较的最坏时间复杂度为 $O(n + m)$。如下图所示，每一步只能排除**一格宽**的一条线，所以只能贴着阶梯线逐个比较：
+
+<img src="assets/LC240-zpath.png" alt="img" style="zoom: 33%;" />
 
 #### 时空复杂度
 
-最优时间复杂度 $O(\log n + \log m)$，最坏时间复杂度 $O(n \times m)$
+时间复杂度 $O(n + m)$
 
 空间复杂度 $O(1)$
 
 #### 代码
 
-```C++
+```c++
 class Solution {
 public:
     bool searchMatrix(vector<vector<int>>& matrix, int target) {
@@ -122,4 +156,3 @@ public:
     }
 };
 ```
-
