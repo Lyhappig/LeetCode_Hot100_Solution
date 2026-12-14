@@ -14,7 +14,7 @@
 
 ### 思路（前缀和递归）
 
-限制从父节点到子节点的简单路径，简单的想，求出每个节点到所有子孙节点的路径和，统计路径和等于 `targetSum` 的个数，时间复杂度为 $O(n^2)$
+朴素算法为：求出每个节点到所有子孙节点的路径和，统计路径和等于 `targetSum` 的个数，时间复杂度为 $O(n^2)$
 
 反过来想，可以求每个节点有多少个祖先节点，满足它们之间的路径和为给定值。根据前缀和的思想，求出从根节点到每个节点的前缀和，任意两个节点之间的路径和可以表示为两个前缀和的差。因此对于前缀和 $s$，只需要知道从根节点到它有多少个 $t$ 满足 `s - t = targetSum`，该信息可以在递归过程中动态记录：
 
@@ -39,8 +39,10 @@ public:
     void dfs(TreeNode* root, long long curSum, int targetSum) {
         if (!root) return;
         curSum += root->val;
+        // 设置了mp[0] = 1，无需特判
+		// if (curSum == targetSum) ans++;
         if (mp.count(curSum - targetSum)) {
-            ans += mp.count(curSum - targetSum) ? mp[curSum - targetSum] : 0;
+            ans += mp[curSum - targetSum];
         }
         mp[curSum]++;
         dfs(root->left, curSum, targetSum);

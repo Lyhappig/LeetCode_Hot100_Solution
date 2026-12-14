@@ -12,9 +12,9 @@
 
 ### 思路一（中序遍历）
 
-- 采用递归或迭代，在中序遍历得到有序序列后，直接输出第 $k$ 小元素
+朴素思路：采用递归或迭代，在中序遍历得到有序序列后，输出第 $k$ 小元素。
 
-- 采用递归或迭代，在过程中记录加入中序序列的元素个数，从而找到第 $k$ 小元素
+优化：在过程中记录当前中序序列的元素个数，序列长度为 $k$ 时输出最后一个元素。
 
 #### 时空复杂度
 
@@ -62,7 +62,7 @@ public:
 
 时间复杂度 $O(n)$
 
-空间复杂度 $O(n)$​
+空间复杂度 $O(n)$
 
 #### 代码
 
@@ -72,7 +72,7 @@ private:
     unordered_map<TreeNode*, int> treeSize;
 public:
     int dfs(TreeNode* root) {
-        if(root == nullptr) return 0;
+        if (root == nullptr) return 0;
         return treeSize[root] = dfs(root->left) + dfs(root->right) + 1;
     }
 
@@ -80,7 +80,7 @@ public:
         dfs(root);
         while (root != nullptr) {
             int rank = treeSize[root->left] + 1;
-            if(rank == k) {
+            if (rank == k) {
                 return root->val;
             } else if(rank < k) {
                 k -= rank;
